@@ -1,0 +1,265 @@
+{% extends "layout.html" %}
+
+{% block title %}Admin Dashboard - FeedbackFlow{% endblock %}
+
+{% block head_extra %}
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <!-- Dashboard Header -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center pb-3 mb-4 border-bottom">
+        <div>
+            <span class="badge bg-secondary-subtle text-secondary fw-semibold px-3 py-1 mb-2">Management Portal</span>
+            <h2 class="dashboard-title mb-0">Admin Dashboard</h2>
+        </div>
+        <div class="mt-3 mt-md-0 d-flex gap-2">
+            <a href="{{ url_for('api_feedback') }}" target="_blank" class="btn btn-outline-secondary rounded-pill px-3">
+                <i class="bi bi-code-square me-1"></i> JSON API
+            </a>
+            <a href="{{ url_for('export_csv') }}" class="btn btn-primary-custom rounded-pill px-4" style="width: auto;">
+                <i class="bi bi-file-earmark-spreadsheet-fill me-2"></i> Export CSV Data
+            </a>
+        </div>
+    </div>
+
+    <!-- Summary Metrics Row -->
+    <div class="row g-3 mb-4">
+        <!-- Total Submissions Card -->
+        <div class="col-xl-3 col-md-6">
+            <div class="stat-card d-flex align-items-center">
+                <div class="stat-icon stat-icon-purple me-3">
+                    <i class="bi bi-inbox-fill"></i>
+                </div>
+                <div>
+                    <div class="stat-value">{{ total_count }}</div>
+                    <div class="stat-label">Total Submissions</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Average Rating Card -->
+        <div class="col-xl-3 col-md-6">
+            <div class="stat-card d-flex align-items-center">
+                <div class="stat-icon stat-icon-amber me-3">
+                    <i class="bi bi-star-fill"></i>
+                </div>
+                <div>
+                    <div class="stat-value">
+                        {{ avg_rating }} <span class="fs-6 text-muted font-normal">/ 5.0</span>
+                    </div>
+                    <div class="stat-label">Average Rating</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5-Star Count Card -->
+        <div class="col-xl-3 col-md-6">
+            <div class="stat-card d-flex align-items-center">
+                <div class="stat-icon stat-icon-green me-3">
+                    <i class="bi bi-hand-thumbs-up-fill"></i>
+                </div>
+                <div>
+                    <div class="stat-value">{{ rating_counts[5] }}</div>
+                    <div class="stat-label">5-Star Feedback</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Needs Attention Card -->
+        <div class="col-xl-3 col-md-6">
+            <div class="stat-card d-flex align-items-center">
+                <div class="stat-icon me-3" style="background: #ffe4e6; color: #be123c;">
+                    <i class="bi bi-exclamation-octagon-fill"></i>
+                </div>
+                <div>
+                    <div class="stat-value">{{ rating_counts[1] + rating_counts[2] }}</div>
+                    <div class="stat-label">Low Ratings (1-2 ★)</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Interactive Charts Section -->
+    <div class="row g-4 mb-4">
+        <!-- Rating Distribution Bar Chart -->
+        <div class="col-lg-7">
+            <div class="custom-card p-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0 text-dark">
+                        <i class="bi bi-bar-chart-line-fill text-primary me-2"></i>Rating Distribution
+                    </h5>
+                    <span class="text-muted small">Counts per Star</span>
+                </div>
+                <div style="height: 280px; position: relative;">
+                    <canvas id="ratingBarChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Rating Breakdown Doughnut Chart -->
+        <div class="col-lg-5">
+            <div class="custom-card p-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0 text-dark">
+                        <i class="bi bi-pie-chart-fill text-primary me-2"></i>Satisfaction Breakdown
+                    </h5>
+                    <span class="text-muted small">Share %</span>
+                </div>
+                <div style="height: 280px; position: relative;" class="d-flex justify-content-center align-items-center">
+                    <canvas id="ratingPieChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Data Table Container -->
+    <div class="custom-card p-4">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3 gap-2">
+            <div>
+                <h5 class="fw-bold mb-1 text-dark">
+                    <i class="bi bi-table text-primary me-2"></i>All Feedback Entries
+                </h5>
+                <p class="text-muted small mb-0">List of user submissions stored in SQLite database</p>
+            </div>
+            <div class="w-auto">
+                <div class="input-group">
+                    <span class="input-group-text bg-light border-end-0">
+                        <i class="bi bi-search text-muted"></i>
+                    </span>
+                    <input type="text" id="tableSearchInput" class="form-control border-start-0 bg-light" placeholder="Search name, email, or comment...">
+                </div>
+            </div>
+        </div>
+
+        {% if feedback_list %}
+        <div class="table-responsive">
+            <table class="table table-custom table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th style="width: 60px;">ID</th>
+                        <th style="width: 180px;">User</th>
+                        <th style="width: 200px;">Email</th>
+                        <th style="width: 130px;">Rating</th>
+                        <th>Comments</th>
+                        <th style="width: 170px;">Date Submitted</th>
+                    </tr>
+                </thead>
+                <tbody id="feedbackTableBody">
+                    {% for item in feedback_list %}
+                    <tr>
+                        <td class="fw-bold text-secondary">#{{ item.id }}</td>
+                        <td class="fw-semibold text-dark">
+                            <i class="bi bi-person-circle text-secondary me-1"></i> {{ item.name }}
+                        </td>
+                        <td class="text-muted small">
+                            <a href="mailto:{{ item.email }}" class="text-decoration-none text-reset">{{ item.email }}</a>
+                        </td>
+                        <td>
+                            <span class="badge badge-rating badge-{{ item.rating }}">
+                                {{ item.rating }} ★
+                            </span>
+                        </td>
+                        <td class="text-secondary small">
+                            {% if item.comments %}
+                                {{ item.comments }}
+                            {% else %}
+                                <em class="text-muted opacity-75">No comments provided.</em>
+                            {% endif %}
+                        </td>
+                        <td class="text-muted small">
+                            <i class="bi bi-clock me-1"></i> {{ item.date_submitted }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-inbox text-muted display-4 d-block mb-3"></i>
+            <h5 class="text-secondary">No Feedback Entries Yet</h5>
+            <p class="text-muted small">Submissions from the feedback form will appear here in real-time.</p>
+            <a href="{{ url_for('home') }}" class="btn btn-outline-primary btn-sm rounded-pill px-3">Go to Feedback Form</a>
+        </div>
+        {% endif %}
+
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const ratingCounts = {{ rating_counts | tojson }};
+    
+    // Bar Chart
+    const ctxBar = document.getElementById('ratingBarChart');
+    if (ctxBar) {
+        new Chart(ctxBar, {
+            type: 'bar',
+            data: {
+                labels: ['1 Star', '2 Stars', '3 Stars', '4 Stars', '5 Stars'],
+                datasets: [{
+                    label: 'Number of Ratings',
+                    data: [ratingCounts[1], ratingCounts[2], ratingCounts[3], ratingCounts[4], ratingCounts[5]],
+                    backgroundColor: [
+                        'rgba(244, 63, 94, 0.85)',
+                        'rgba(249, 115, 22, 0.85)',
+                        'rgba(234, 179, 8, 0.85)',
+                        'rgba(14, 165, 233, 0.85)',
+                        'rgba(34, 197, 94, 0.85)'
+                    ],
+                    borderRadius: 8,
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { stepSize: 1 }
+                    }
+                }
+            }
+        });
+    }
+
+    // Doughnut/Pie Chart
+    const ctxPie = document.getElementById('ratingPieChart');
+    if (ctxPie) {
+        new Chart(ctxPie, {
+            type: 'doughnut',
+            data: {
+                labels: ['1 Star', '2 Stars', '3 Stars', '4 Stars', '5 Stars'],
+                datasets: [{
+                    data: [ratingCounts[1], ratingCounts[2], ratingCounts[3], ratingCounts[4], ratingCounts[5]],
+                    backgroundColor: [
+                        '#f43f5e',
+                        '#f97316',
+                        '#eab308',
+                        '#0ea5e9',
+                        '#22c55e'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom' }
+                }
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,101 @@
+{% extends "layout.html" %}
+
+{% block title %}Share Your Feedback - FeedbackFlow{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-header">
+    <div class="container text-center">
+        <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-2 mb-3 fw-semibold">
+            <i class="bi bi-stars me-1"></i> We Value Your Voice
+        </span>
+        <h1 class="hero-title mb-3">Online Feedback Collector</h1>
+        <p class="hero-subtitle mx-auto">
+            Your insights help us continuously improve our services and products. Please take a moment to share your rating and comments below.
+        </p>
+    </div>
+</section>
+
+<!-- Feedback Form Container -->
+<div class="container feedback-card-wrapper">
+    <div class="row justify-content-center">
+        <div class="col-lg-7 col-md-9">
+            <div class="custom-card">
+                <div class="d-flex align-items-center mb-4 pb-3 border-bottom">
+                    <div class="stat-icon stat-icon-purple me-3">
+                        <i class="bi bi-pencil-square"></i>
+                    </div>
+                    <div>
+                        <h4 class="mb-1 fw-bold text-dark">Submit Feedback</h4>
+                        <p class="text-muted mb-0 small">Fill in the form below. All fields marked with * are required.</p>
+                    </div>
+                </div>
+
+                <!-- Alert Container for AJAX responses -->
+                <div id="formAlertContainer"></div>
+
+                <form id="feedbackForm" action="{{ url_for('submit_feedback') }}" method="POST" novalidate>
+                    
+                    <!-- Name Field -->
+                    <div class="mb-4">
+                        <label for="name" class="form-label">
+                            <i class="bi bi-person-fill text-primary me-1"></i> Full Name <span class="text-danger">*</span>
+                        </label>
+                        <input type="text" class="form-control form-control-lg" id="name" name="name" placeholder="e.g. Sarah Jenkins" required>
+                    </div>
+
+                    <!-- Email Field -->
+                    <div class="mb-4">
+                        <label for="email" class="form-label">
+                            <i class="bi bi-envelope-fill text-primary me-1"></i> Email Address <span class="text-danger">*</span>
+                        </label>
+                        <input type="email" class="form-control form-control-lg" id="email" name="email" placeholder="e.g. sarah@example.com" required>
+                        <div class="form-text">We'll never share your email with anyone else.</div>
+                    </div>
+
+                    <!-- Rating Widget Field (1 to 5) -->
+                    <div class="mb-4">
+                        <label class="form-label d-block text-center mb-2">
+                            <i class="bi bi-star-fill text-warning me-1"></i> Overall Rating (1 to 5) <span class="text-danger">*</span>
+                        </label>
+                        
+                        <div class="rating-widget-container">
+                            <div class="star-rating">
+                                <input type="radio" id="star5" name="rating" value="5" />
+                                <label for="star5" title="5 Stars - Excellent"><i class="bi bi-star-fill"></i></label>
+                                
+                                <input type="radio" id="star4" name="rating" value="4" />
+                                <label for="star4" title="4 Stars - Good"><i class="bi bi-star-fill"></i></label>
+                                
+                                <input type="radio" id="star3" name="rating" value="3" />
+                                <label for="star3" title="3 Stars - Average"><i class="bi bi-star-fill"></i></label>
+                                
+                                <input type="radio" id="star2" name="rating" value="2" />
+                                <label for="star2" title="2 Stars - Fair"><i class="bi bi-star-fill"></i></label>
+                                
+                                <input type="radio" id="star1" name="rating" value="1" />
+                                <label for="star1" title="1 Star - Poor"><i class="bi bi-star-fill"></i></label>
+                            </div>
+                            <div id="ratingSelectedLabel" class="rating-text-feedback">Tap a star to rate</div>
+                        </div>
+                    </div>
+
+                    <!-- Comments Field -->
+                    <div class="mb-4">
+                        <label for="comments" class="form-label">
+                            <i class="bi bi-chat-left-text-fill text-primary me-1"></i> Your Comments / Suggestions
+                        </label>
+                        <textarea class="form-control" id="comments" name="comments" rows="4" placeholder="Tell us what you liked or what we can improve..."></textarea>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button type="submit" id="submitBtn" class="btn btn-primary-custom">
+                        <i class="bi bi-send-fill me-2"></i> Submit Feedback
+                    </button>
+                </form>
+
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
